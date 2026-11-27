@@ -1,5 +1,5 @@
-const PRECACHE = ["assets/index-BaiRhOKf.css","assets/index-BclrE6Un.js","favicon.svg","fonts/IBMPlexMono-Regular-Latin1.woff2","fonts/IBMPlexSans-Regular-Latin1.woff2","fonts/IBMPlexSans-SemiBold-Latin1.woff2","fonts/IBMPlexSansCondensed-Medium-Latin1.woff2","fonts/OFL.txt","index.html"];
-const VERSION = "b95e3bed227bb9af";
+const PRECACHE = ["assets/index-CPscAEvo.js","assets/index-HbU9tTn1.css","favicon.svg","fonts/IBMPlexMono-Regular-Latin1.woff2","fonts/IBMPlexSans-Regular-Latin1.woff2","fonts/IBMPlexSans-SemiBold-Latin1.woff2","fonts/IBMPlexSansCondensed-Medium-Latin1.woff2","fonts/OFL.txt","index.html"];
+const VERSION = "d2725a226f4f1360";
 "use strict";
 /// <reference lib="webworker" />
 // Quickened's service worker (quickened-app design: Offline; criteria 1.3, 1.12). It precaches
