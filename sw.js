@@ -1,5 +1,5 @@
-const PRECACHE = ["assets/index-BKjHXEu2.js","assets/index-BrP2cd89.css","favicon.svg","fonts/IBMPlexMono-Regular-Latin1.woff2","fonts/IBMPlexSans-Regular-Latin1.woff2","fonts/IBMPlexSans-SemiBold-Latin1.woff2","fonts/IBMPlexSansCondensed-Medium-Latin1.woff2","fonts/OFL.txt","index.html"];
-const VERSION = "3eedb7cef89e5480";
+const PRECACHE = ["assets/index-BVlCi99N.js","assets/index-BrP2cd89.css","favicon.svg","fonts/IBMPlexMono-Regular-Latin1.woff2","fonts/IBMPlexSans-Regular-Latin1.woff2","fonts/IBMPlexSans-SemiBold-Latin1.woff2","fonts/IBMPlexSansCondensed-Medium-Latin1.woff2","fonts/OFL.txt","index.html"];
+const VERSION = "fc39c962c1b1af50";
 "use strict";
 /// <reference lib="webworker" />
 // Quickened's service worker (quickened-app design: Offline; criteria 1.3, 1.12, 1.13). It
@@ -9,14 +9,18 @@ const VERSION = "3eedb7cef89e5480";
 // set above it.
 const worker = self;
 /**
- * "quickened-2-" marks a build whose pages reload themselves when a newer build takes over and
- * nothing was typed (criterion 1.13, amended 2026-11-27). Builds before it named the cache
- * "quickened-" and the hash alone; their pages only show a line and wait for the reader.
+ * "quickened-3-" marks a build whose pages reload themselves when a newer build takes over and
+ * nothing was typed (criterion 1.13, amended 2026-11-27), and whose cache was filled from the
+ * server. Builds before it named the cache "quickened-" and the hash alone, and their pages only
+ * show a line; the one "quickened-2-" build could keep the previous build's page in its cache.
  */
-const PAGES_RELOAD = 'quickened-2-';
+const PAGES_RELOAD = 'quickened-3-';
 const CACHE = `${PAGES_RELOAD}${VERSION}`;
 worker.addEventListener('install', (event) => {
-    event.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)).then(() => worker.skipWaiting()));
+    // From the server, past the browser's own cache: GitHub Pages lets a browser keep a file for ten
+    // minutes, and a page kept from the previous build would point at scripts this build removed.
+    const fresh = PRECACHE.map((url) => new Request(url, { cache: 'reload' }));
+    event.waitUntil(caches.open(CACHE).then((c) => c.addAll(fresh)).then(() => worker.skipWaiting()));
 });
 worker.addEventListener('activate', (event) => {
     event.waitUntil((async () => {
