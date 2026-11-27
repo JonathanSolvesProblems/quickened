@@ -1,21 +1,41 @@
-const PRECACHE = ["assets/index-BrP2cd89.css","assets/index-CXRGGpvF.js","favicon.svg","fonts/IBMPlexMono-Regular-Latin1.woff2","fonts/IBMPlexSans-Regular-Latin1.woff2","fonts/IBMPlexSans-SemiBold-Latin1.woff2","fonts/IBMPlexSansCondensed-Medium-Latin1.woff2","fonts/OFL.txt","index.html"];
-const VERSION = "60df881aa84ac0bd";
+const PRECACHE = ["assets/index-BKjHXEu2.js","assets/index-BrP2cd89.css","favicon.svg","fonts/IBMPlexMono-Regular-Latin1.woff2","fonts/IBMPlexSans-Regular-Latin1.woff2","fonts/IBMPlexSans-SemiBold-Latin1.woff2","fonts/IBMPlexSansCondensed-Medium-Latin1.woff2","fonts/OFL.txt","index.html"];
+const VERSION = "3eedb7cef89e5480";
 "use strict";
 /// <reference lib="webworker" />
-// Quickened's service worker (quickened-app design: Offline; criteria 1.3, 1.12). It precaches
-// every file of the build on install, serves cache first, and on activate deletes the caches of
-// other versions. There is no runtime caching: the site makes no request to another origin.
+// Quickened's service worker (quickened-app design: Offline; criteria 1.3, 1.12, 1.13). It
+// precaches every file of the build on install, serves cache first, and on activate deletes the
+// caches of other versions. There is no runtime caching: the site makes no request to another origin.
 // build/serviceWorker.ts writes this file into the build as sw.js, with PRECACHE and VERSION
 // set above it.
 const worker = self;
-const CACHE = `quickened-${VERSION}`;
+/**
+ * "quickened-2-" marks a build whose pages reload themselves when a newer build takes over and
+ * nothing was typed (criterion 1.13, amended 2026-11-27). Builds before it named the cache
+ * "quickened-" and the hash alone; their pages only show a line and wait for the reader.
+ */
+const PAGES_RELOAD = 'quickened-2-';
+const CACHE = `${PAGES_RELOAD}${VERSION}`;
 worker.addEventListener('install', (event) => {
     event.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)).then(() => worker.skipWaiting()));
 });
 worker.addEventListener('activate', (event) => {
-    event.waitUntil(caches.keys()
-        .then((keys) => Promise.all(keys.filter((k) => k.startsWith('quickened-') && k !== CACHE).map((k) => caches.delete(k))))
-        .then(() => worker.clients.claim()));
+    event.waitUntil((async () => {
+        const old = (await caches.keys()).filter((k) => k.startsWith('quickened-') && k !== CACHE);
+        // Taking over from a build whose pages cannot reload themselves: reload them here, so a
+        // returning visitor gets this build, not the cached one. The worker takes over just after a
+        // page opens, when nothing has been typed yet.
+        const reloadPages = old.some((k) => !k.startsWith(PAGES_RELOAD));
+        await Promise.all(old.map((k) => caches.delete(k)));
+        await worker.clients.claim();
+        if (!reloadPages)
+            return;
+        const pages = await worker.clients.matchAll({ type: 'window' });
+        // Not awaited: each reload is fetched through this worker, which serves fetches only once this
+        // activation has finished, so waiting for them here would never end.
+        for (const p of pages)
+            if (typeof p.navigate === 'function')
+                void p.navigate(p.url).catch(() => null);
+    })());
 });
 worker.addEventListener('fetch', (event) => {
     const request = event.request;
