@@ -1,1 +1,1 @@
-Built from oracle-bones commit 57aa558 on 2026-11-27 by npm run build in app/.
+Built from oracle-bones commit 3728c0b on 2026-11-28 by npm run build in app/.
