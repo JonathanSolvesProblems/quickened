@@ -1,5 +1,5 @@
-const PRECACHE = ["assets/index-CnRfiekw.js","assets/index-DzZM6ixA.css","favicon.svg","fonts/IBMPlexMono-Regular-Latin1.woff2","fonts/IBMPlexMono-Regular-Pi.woff2","fonts/IBMPlexSans-Regular-Latin1.woff2","fonts/IBMPlexSans-SemiBold-Latin1.woff2","fonts/IBMPlexSansCondensed-Medium-Latin1.woff2","fonts/OFL.txt","index.html"];
-const VERSION = "60515a9de6a18538";
+const PRECACHE = ["assets/index-C67yH8_-.js","assets/index-CdcC_MHe.css","favicon.svg","fonts/IBMPlexMono-Regular-Latin1.woff2","fonts/IBMPlexMono-Regular-Pi.woff2","fonts/IBMPlexSans-Regular-Latin1.woff2","fonts/IBMPlexSans-SemiBold-Latin1.woff2","fonts/IBMPlexSansCondensed-Medium-Latin1.woff2","fonts/OFL.txt","index.html"];
+const VERSION = "1c59514183e6a73f";
 "use strict";
 /// <reference lib="webworker" />
 // Quickened's service worker (quickened-app design: Offline; criteria 1.3, 1.12, 1.13). It
@@ -9,37 +9,26 @@ const VERSION = "60515a9de6a18538";
 // set above it.
 const worker = self;
 /**
- * "quickened-3-" marks a build whose pages reload themselves when a newer build takes over and
- * nothing was typed (criterion 1.13, amended 2026-11-27), and whose cache was filled from the
- * server. Builds before it named the cache "quickened-" and the hash alone, and their pages only
- * show a line; the one "quickened-2-" build could keep the previous build's page in its cache.
+ * "quickened-3-" and the build's hash. The prefix dates from the build of 2026-11-27 that first
+ * filled its cache from the server; the builds before it named the cache "quickened-" or
+ * "quickened-2-" and the hash. Every cache but this one is deleted on activate.
  */
-const PAGES_RELOAD = 'quickened-3-';
-const CACHE = `${PAGES_RELOAD}${VERSION}`;
+const CACHE = `quickened-3-${VERSION}`;
 worker.addEventListener('install', (event) => {
     // From the server, past the browser's own cache: GitHub Pages lets a browser keep a file for ten
     // minutes, and a page kept from the previous build would point at scripts this build removed.
     const fresh = PRECACHE.map((url) => new Request(url, { cache: 'reload' }));
     event.waitUntil(caches.open(CACHE).then((c) => c.addAll(fresh)).then(() => worker.skipWaiting()));
 });
+// The worker takes over the open pages and never reloads one (criterion 1.13, amended 2026-12-02).
+// Only a page knows whether anything was typed on it. The pages of builds from 2026-11-27 13:20 on
+// reload themselves when nothing was; the pages of the builds deployed before that cannot tell, and
+// show one line with a Reload control instead. A page of such a build left open with typed values,
+// which a reload by the worker would have emptied, keeps them.
 worker.addEventListener('activate', (event) => {
-    event.waitUntil((async () => {
-        const old = (await caches.keys()).filter((k) => k.startsWith('quickened-') && k !== CACHE);
-        // Taking over from a build whose pages cannot reload themselves: reload them here, so a
-        // returning visitor gets this build, not the cached one. The worker takes over just after a
-        // page opens, when nothing has been typed yet.
-        const reloadPages = old.some((k) => !k.startsWith(PAGES_RELOAD));
-        await Promise.all(old.map((k) => caches.delete(k)));
-        await worker.clients.claim();
-        if (!reloadPages)
-            return;
-        const pages = await worker.clients.matchAll({ type: 'window' });
-        // Not awaited: each reload is fetched through this worker, which serves fetches only once this
-        // activation has finished, so waiting for them here would never end.
-        for (const p of pages)
-            if (typeof p.navigate === 'function')
-                void p.navigate(p.url).catch(() => null);
-    })());
+    event.waitUntil(caches.keys()
+        .then((keys) => Promise.all(keys.filter((k) => k.startsWith('quickened-') && k !== CACHE).map((k) => caches.delete(k))))
+        .then(() => worker.clients.claim()));
 });
 worker.addEventListener('fetch', (event) => {
     const request = event.request;
