@@ -1,5 +1,5 @@
-const PRECACHE = ["assets/index-C67yH8_-.js","assets/index-CdcC_MHe.css","favicon.svg","fonts/IBMPlexMono-Regular-Latin1.woff2","fonts/IBMPlexMono-Regular-Pi.woff2","fonts/IBMPlexSans-Regular-Latin1.woff2","fonts/IBMPlexSans-SemiBold-Latin1.woff2","fonts/IBMPlexSansCondensed-Medium-Latin1.woff2","fonts/OFL.txt","index.html"];
-const VERSION = "1c59514183e6a73f";
+const PRECACHE = ["assets/index-BHsbQkRO.js","assets/index-CdcC_MHe.css","favicon.svg","fonts/IBMPlexMono-Regular-Latin1.woff2","fonts/IBMPlexMono-Regular-Pi.woff2","fonts/IBMPlexSans-Regular-Latin1.woff2","fonts/IBMPlexSans-SemiBold-Latin1.woff2","fonts/IBMPlexSansCondensed-Medium-Latin1.woff2","fonts/OFL.txt","index.html"];
+const VERSION = "6d974d9097cd557c";
 "use strict";
 /// <reference lib="webworker" />
 // Quickened's service worker (quickened-app design: Offline; criteria 1.3, 1.12, 1.13). It
@@ -23,8 +23,9 @@ worker.addEventListener('install', (event) => {
 // The worker takes over the open pages and never reloads one (criterion 1.13, amended 2026-12-02).
 // Only a page knows whether anything was typed on it. The pages of builds from 2026-11-27 13:20 on
 // reload themselves when nothing was; the pages of the builds deployed before that cannot tell, and
-// show one line with a Reload control instead. A page of such a build left open with typed values,
-// which a reload by the worker would have emptied, keeps them.
+// show one line with a Reload control instead (every deployed build has it: the first deploy, on
+// 2026-11-26 at 17:28, came after the line was added). A page of such a build left open with typed
+// values, which a reload by the worker would have emptied, keeps them.
 worker.addEventListener('activate', (event) => {
     event.waitUntil(caches.keys()
         .then((keys) => Promise.all(keys.filter((k) => k.startsWith('quickened-') && k !== CACHE).map((k) => caches.delete(k))))
